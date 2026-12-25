@@ -4,15 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Polish letter by letter</title>
-<meta name="claude:search" content="A language-learning app that teaches English speakers the Polish alphabet and pronunciation. It starts with Polish words built only from letters that sound like English, then adds one new letter at a time, each with example words, pictures, English meanings and audio. Includes a multiple-choice practice quiz that keeps a top-ten list of best streaks with everyday words mixed with slang, swear words and flirting and couples vocabulary. Flashcard style, crimson and white.">
+<meta name="claude:search" content="A language-learning app that teaches English speakers the Polish alphabet and pronunciation. It starts with Polish words built only from letters that sound like English, then adds one new letter at a time, each with example words, pictures, English meanings and audio. Includes a multiple-choice practice quiz that keeps a top-ten list of best streaks with optional checkboxes that add Talita slang and words from Polish songs and poems. Retro pixel-art video game look with chunky fonts on a dark background.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
-/* Layout: alphabet rail on top as the map of progress; below, one big letter panel beside a grid of word cards. Crimson is reserved for the letter being learned. */
-:root{--bg:#f3f4f7;--surface:#ffffff;--ink:#16203a;--muted:#5a6480;--accent:#d4213d;--accent-soft:#fde8ec;--line:#dcdfe8;--good:#1b8556;--bad:#b3261e;--warn:#8a5200;
---display:"Bricolage Grotesque","Trebuchet MS",system-ui,sans-serif;--body:"Atkinson Hyperlegible Next","Segoe UI",system-ui,sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f131d;--surface:#19202f;--ink:#eef0f6;--muted:#9ba4ba;--accent:#ff5d76;--accent-soft:#3a1a24;--line:#2b3348;--good:#4cc38a;--bad:#ff8a80;--warn:#f0b354}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#0f131d;--surface:#19202f;--ink:#eef0f6;--muted:#9ba4ba;--accent:#ff5d76;--accent-soft:#3a1a24;--line:#2b3348;--good:#4cc38a;--bad:#ff8a80;--warn:#f0b354}
+/* Retro pixel-art skin, one fixed theme. Layout: alphabet rail on top as the level map; below, one big letter panel beside a grid of word cards. Yellow marks the letter being learned; red is the action colour. */
+:root{color-scheme:dark;--bg:#1a1c2c;--surface:#333c57;--deep:#29366f;--ink:#f4f4f4;--muted:#a9bfce;--accent:#ffcd75;--accent-soft:#5d275d;--red:#b13e53;--line:#566c86;--edge:#0b0c14;--good:#a7f070;--bad:#ff9a7a;--warn:#ffcd75;--cool:#73eff7;
+--display:"Press Start 2P","Courier New",monospace;--body:"Atkinson Hyperlegible Next","Segoe UI",system-ui,sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.45}
 .wrap{max-width:1060px;margin:0 auto;padding:24px 16px 56px;display:flex;flex-direction:column;gap:22px}
@@ -43,9 +41,11 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
     <p>Start with words you can already read. Then meet one new Polish letter at a time.</p>
   </div>
   <div class="controls">
+  <span id="cat-toggles" class="controls"></span>
+  <button class="btn" id="show-scores">🏆 Best streaks</button>
   <div class="tabs" role="group" aria-label="Mode">
     <button id="tab-learn" aria-pressed="true">Learn</button>
-    <button id="tab-practice" aria-pressed="false">Practice</button>
+    <button id="tab-practice" aria-pressed="false">Practice all words</button>
   </div>
   </div>
 </header>
@@ -58,6 +58,23 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
 .rail button.start{padding:0 14px;font-size:15px}
 .rail-note{font-size:14px;color:var(--muted);margin:8px 0 0}
 </style>
+<style>
+.sources{display:none;flex-direction:column;gap:10px}
+.srcrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.srcrow b{font-family:var(--display);font-weight:400;font-size:10px;color:var(--cool);margin-right:4px}
+.seg-chip{border:3px solid var(--line);background:transparent;color:var(--muted);padding:5px 10px;font-size:15px;font-weight:600}
+.seg-chip[aria-pressed="true"]{background:var(--surface);border-color:var(--edge);color:var(--ink);box-shadow:3px 3px 0 var(--edge)}
+.texts{background:var(--surface);border:3px solid var(--edge);padding:10px 14px}
+.texts summary{cursor:pointer;font-family:var(--display);font-size:10px;line-height:1.8}
+.texts dl{margin:10px 0 0;display:grid;gap:12px}
+.texts dt{font-weight:700}
+.texts dt span{font-weight:400;color:var(--muted);font-size:15px}
+.texts dd{margin:2px 0 0;font-style:italic;max-width:65ch}
+</style>
+<section class="sources" id="sources" aria-label="Songs and poems to include">
+  <div id="src-rows"></div>
+  <details class="texts" id="texts"><summary>Read the lines these words come from</summary><dl id="texts-list"></dl></details>
+</section>
 <nav aria-label="Alphabet">
   <div class="rail" id="rail"></div>
   <p class="rail-note" id="rail-note"></p>
@@ -113,7 +130,7 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
   </section>
   <section>
     <div class="words" id="words"></div>
-    <p class="hint" id="voice-note">Tap a word to hear it in Polish. The stress is almost always on the second-to-last syllable, shown in CAPITALS. Labelled words are not classroom Polish: slang is casual, rude is impolite, vulgar is real swearing, and sweet, flirty and spicy are for couples.</p>
+    <p class="hint" id="voice-note">Tap a word to hear it in Polish. The stress is almost always on the second-to-last syllable, shown in CAPITALS. Tick Talita slang, Songs or Poetry at the top to add those words; each one carries a label saying where it comes from.</p>
   </section>
 </main>
 
@@ -143,10 +160,6 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
 </style>
 <section id="practice" class="practice">
   <div class="quiz">
-    <div class="seg" role="group" aria-label="Which words to test">
-      <button id="scope-all" aria-pressed="true">All words</button>
-      <button id="scope-step" aria-pressed="false">Only letters up to this step</button>
-    </div>
     <div class="meta"><span id="q-scope"></span><span id="q-score">Streak 0</span></div>
     <div class="eyebrow">What does this mean?</div>
     <div class="q" id="q-word"></div>
@@ -155,14 +168,60 @@ h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
     <div class="fb" id="q-fb" aria-live="polite"></div>
     <div class="row"><button class="btn primary" id="q-next">Next word →</button></div>
   </div>
-  <aside class="panel scores">
+  <aside class="panel scores" id="scores-panel">
     <h2>Best streaks</h2>
     <table><tbody id="scores"></tbody></table>
     <p class="hint" id="scores-note">Saved in this browser only.</p>
   </aside>
 </section>
 
+<p class="hint" style="margin:0">Version 16 Dec 2026, songs and poetry</p>
 </div>
+<style>
+/* pixel skin: hard edges, hard shadows, chunky type */
+*{border-radius:0!important}
+body{font-size:18px;background-image:linear-gradient(rgba(255,255,255,.035) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.035) 2px,transparent 2px);background-size:16px 16px}
+.top h1{font-size:clamp(17px,3.6vw,28px);line-height:1.5;letter-spacing:0;font-weight:400}
+.top h1::before{content:"";display:inline-block;width:1.1em;height:.7em;margin-right:.6em;vertical-align:-.05em;background:linear-gradient(#f4f4f4 50%,var(--red) 50%);border:3px solid var(--edge)}
+.top p{font-size:19px}
+.controls{gap:12px 16px}
+.switch{font-family:var(--display);font-size:10px;font-weight:400}
+.tabs{border:3px solid var(--edge);padding:0;gap:0;box-shadow:4px 4px 0 var(--edge)}
+.tabs button{font-family:var(--display);font-size:10px;font-weight:400;padding:11px 12px}
+.tabs button[aria-pressed="true"]{background:var(--accent);color:var(--edge)}
+.btn{font-family:var(--display);font-size:10px;font-weight:400;line-height:1.5;padding:11px 12px;background:var(--surface);border:3px solid var(--edge);box-shadow:4px 4px 0 var(--edge);transition:transform .05s,box-shadow .05s}
+.btn.primary{background:var(--red);color:#fff}
+.btn:not(:disabled):active,.card:active,.opts button:active,.rail button:active{transform:translate(4px,4px);box-shadow:none}
+.rail{gap:8px}
+.rail button{font-family:var(--body);font-weight:700;font-size:19px;min-width:44px;height:44px;border:3px solid var(--line);background:transparent;color:var(--muted)}
+.rail button.known{background:var(--surface);border-color:var(--edge);color:var(--ink);box-shadow:3px 3px 0 var(--edge)}
+.rail button.now{background:var(--accent);border-color:var(--edge);color:var(--edge);box-shadow:3px 3px 0 var(--edge)}
+.rail button.start{font-size:16px}
+.rail-note,.hint{font-size:16px}
+.panel,.quiz{border:4px solid var(--edge);box-shadow:6px 6px 0 var(--edge)}
+.eyebrow{font-family:var(--display);font-size:9px;font-weight:400;letter-spacing:0;line-height:1.6;color:var(--cool)}
+.glyph{font-family:var(--body);font-weight:700;font-size:clamp(84px,17vw,120px);line-height:1;letter-spacing:0;text-shadow:5px 5px 0 var(--edge)}
+.glyph.small{font-size:34px;line-height:1.3;text-shadow:3px 3px 0 var(--edge)}
+.sound{font-size:22px}
+.keys dt{font-family:var(--body);font-weight:700;font-size:17px}
+.words{gap:14px}
+.card{background:var(--surface);border:3px solid var(--edge);box-shadow:4px 4px 0 var(--edge);transition:transform .05s,box-shadow .05s}
+.card:hover{border-color:var(--edge);transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--edge)}
+.card .pl{font-family:var(--body);font-weight:700;font-size:29px}
+.card .say{font-size:15px;color:var(--cool)}
+.card .en{font-size:17px}
+.tag{font-family:var(--body);font-size:12px;text-transform:none;font-weight:600;font-weight:400;letter-spacing:0;border-width:2px;padding:3px 5px 2px;vertical-align:2px}
+.tag.flirty{color:var(--cool)}
+.quiz .q{font-family:var(--body);font-weight:700}
+.quiz .meta{font-family:var(--display);font-size:10px;line-height:1.6}
+#q-score{color:var(--accent)}
+.opts button{background:var(--deep);border:3px solid var(--edge);box-shadow:4px 4px 0 var(--edge);font-size:18px;transition:transform .05s,box-shadow .05s}
+.opts button.right{background:var(--good);border-color:var(--edge);color:var(--edge)}
+.opts button.wrong{background:var(--red);border-color:var(--edge);color:#fff}
+.scores h2{font-size:13px;font-weight:400;line-height:1.6;color:var(--accent)}
+.scores td:nth-child(2){font-weight:400;font-size:15px}
+.scores tr.live td{color:var(--good)}
+</style>
 <script>
 /*DATA*/
 const START = {
@@ -232,17 +291,60 @@ const STAGES = [
   {l:"DŻ", sound:"“j” as in jam", tip:"The hard “j”. You will mostly meet it in borrowed words, which makes this last step an easy one.",
    words:[["dżem","jam","🍓","jem"],["dżungla","jungle","🌴","JOON-gla"],["dżinsy","jeans","👖","JEEN-sih"],["dżokej","jockey","🏇","JO-kay"],["dżdżownica","earthworm","🪱","j-jov-NEE-tsa"]]}
 ];
-const RUDE = {"START": [["essa", "easy, chill, all good", "😎", "ES-sa", "slang"], ["klasa", "classy, nice one (said as approval)", "👏", "KLA-sa", "slang"], ["okpa", "OK, bye (OK + pa)", "👋", "OK-pa", "slang"], ["spoko", "cool, no worries", "😎", "SPO-ko", "slang"], ["kasa", "cash, dough", "💵", "KA-sa", "slang"], ["beka", "a laugh, hilarious", "😂", "BE-ka", "slang"], ["lama", "noob, clueless person", "🦙", "LA-ma", "slang"], ["dno", "rubbish, the pits (lit. bottom)", "👎", "dno", "slang"], ["palant", "jerk, prat", "🙄", "PA-lant", "rude"]], "G": [["mega", "super, really", "🤩", "ME-ga", "slang"]], "Z": [["baza", "based, I agree", "🫡", "BA-za", "slang"], ["kozak", "badass, show-off", "💪", "KO-zak", "slang"], ["zgon", "passed out drunk (lit. death)", "🥴", "zgon", "slang"]], "I": [["sigma", "someone confident and successful, a boss", "🗿", "SEEG-ma", "slang"], ["bambik", "noob, clueless beginner", "🐣", "BAM-beek", "slang"], ["git", "fine, all good", "👌", "geet", "slang"], ["debil", "moron", "🤪", "DE-beel", "rude"], ["idiota", "idiot", "🤦", "ee-DYO-ta", "rude"]], "U": [["sus", "suspicious, sketchy", "🤨", "soos", "slang"], ["lamus", "loser", "🫤", "LA-moos", "slang"], ["kupa", "poop", "💩", "KOO-pa", "rude"], ["dupa", "ass, butt", "🍑", "DOO-pa", "rude"], ["dupek", "asshole, jerk", "😤", "DOO-pek", "vulgar"], ["suka", "bitch", "🤬", "SOO-ka", "vulgar"]], "R": [["rel", "relatable, same here", "🫱", "rel", "slang"], ["bro", "bro, buddy", "🤜", "bro", "slang"], ["aura", "charisma, the vibe you give off", "✨", "OW-ra", "slang"], ["nara", "bye, see ya", "👋", "NA-ra", "slang"], ["kurde", "damn, darn", "😬", "KOOR-de", "rude"], ["burak", "boor, lout (lit. beetroot)", "😠", "BOO-rak", "rude"], ["morda", "mug, gob (as in shut your face)", "🤐", "MOR-da", "rude"], ["brudas", "slob", "🦨", "BROO-das", "rude"], ["oferma", "wimp, klutz", "🫠", "o-FER-ma", "rude"]], "Y": [["typ", "guy, dude", "🧍", "tip", "slang"], ["syf", "filth, a mess", "🗑️", "sif", "rude"], ["kretyn", "cretin", "🤪", "KRE-tin", "rude"], ["bydlak", "brute, bastard", "🐂", "BID-lak", "rude"], ["sukinsyn", "son of a bitch", "🤬", "soo-KEEN-sin", "vulgar"]], "W": [["oporowo", "massively, like crazy", "🚀", "o-po-RO-vo", "slang"], ["browar", "a beer (lit. brewery)", "🍺", "BRO-var", "slang"], ["wariat", "madman, nutter", "🤯", "VAR-yat", "rude"], ["wredny", "nasty, mean", "😈", "VRED-nih", "rude"], ["kurwa", "fuck! (lit. whore), the most common Polish swear word", "🤬", "KOOR-va", "vulgar"], ["skurwysyn", "son of a bitch, motherfucker", "🤬", "skoor-VI-sin", "vulgar"]], "J": [["odklejka", "a detached-from-reality moment", "🌀", "od-KLAY-ka", "slang"], ["fajny", "cool, nice", "👍", "FAI-nih", "slang"], ["jaja", "balls; ale jaja = what a laugh (lit. eggs)", "🥚", "YA-ya", "slang"], ["frajer", "sucker, loser", "🤡", "FRA-yer", "rude"], ["ryj", "gob, trap (lit. snout)", "🐽", "riy", "rude"], ["zajebisty", "fucking awesome", "🔥", "za-ye-BEES-tih", "vulgar"], ["spierdalaj", "fuck off", "🖕", "spyer-DA-lai", "vulgar"]], "C": [["kac", "hangover", "🤕", "kats", "slang"], ["pajac", "clown, buffoon", "🤡", "PA-yats", "rude"], ["pacan", "dolt, blockhead", "🥴", "PA-tsan", "rude"], ["cycki", "tits", "🤬", "TSITS-kee", "vulgar"]], "H": [["hajs", "money, dough", "💸", "hais", "slang"], ["hejt", "hate, online abuse", "💢", "hayt", "slang"]], "Ł": [["brokuł", "the broccoli haircut, or a guy who has it", "🥦", "BRO-koow", "slang"], ["płakał", "he got owned, embarrassed (lit. he cried)", "😭", "PWA-kahw", "slang"], ["spływka", "get lost, bye (dismissive)", "🌊", "SPWIV-ka", "slang"], ["głupi", "stupid", "🙃", "GWOO-pee", "rude"], ["głupek", "fool, dummy", "🤪", "GWOO-pek", "rude"], ["matoł", "blockhead", "🧱", "MA-tohw", "rude"], ["cymbał", "dolt, numbskull", "🥁", "TSIM-bahw", "rude"], ["łajza", "loser, slob", "🦥", "WAI-za", "rude"], ["pała", "a fail grade; also dick (lit. club)", "🏏", "PA-wa", "vulgar"]], "Ó": [["wóda", "booze, vodka", "🍸", "VOO-da", "slang"], ["spadówa", "get lost, beat it", "👉", "spa-DOO-va", "slang"], ["gnój", "scumbag (lit. dung)", "🪰", "gnooy", "rude"], ["gówno", "shit", "💩", "GOOV-no", "vulgar"]], "Ż": [["żenada", "cringe, embarrassing", "😖", "zhe-NA-da", "slang"], ["żul", "bum, wino", "🍾", "zhool", "rude"], ["żałosny", "pathetic", "😩", "zha-WOS-nih", "rude"]], "RZ": [["kukiriniarz", "reckless e-scooter rider, youth word of 2026", "🛴", "koo-kee-REE-nyazh", "slang"], ["rzygi", "puke", "🤮", "ZHI-gee", "rude"]], "SZ": [["szpont", "a stunt, a bit of mischief", "🎭", "shpont", "slang"], ["szacun", "respect!", "🙌", "SHA-tsoon", "slang"], ["sztos", "something awesome", "🚀", "shtos", "slang"], ["szmal", "dough, cash", "💰", "shmal", "slang"], ["szpan", "showing off", "🕶️", "shpan", "slang"], ["szajs", "crap, junk", "🗑️", "shais", "rude"], ["szuja", "rat, scoundrel", "🐀", "SHOO-ya", "rude"], ["szmata", "slut, doormat (lit. rag)", "🤬", "SHMA-ta", "vulgar"]], "CZ": [["czadowy", "awesome", "🤘", "cha-DO-vih", "slang"], ["leszcz", "loser, sucker (lit. bream)", "🐟", "leshch", "slang"], ["czubek", "nutcase", "🤪", "CHOO-bek", "rude"], ["sraczka", "the runs", "🚽", "SRACH-ka", "vulgar"]], "CH": [["foch", "a sulk, a huff", "😾", "foh", "slang"], ["pech", "bad luck", "🐈‍⬛", "peh", "slang"], ["oblech", "creep, perv", "😬", "OB-leh", "rude"], ["cham", "boor, lout", "😠", "ham", "rude"], ["cholera", "damn! (lit. cholera)", "😡", "ho-LE-ra", "rude"], ["chuj", "dick, prick", "🤬", "hooy", "vulgar"], ["chujowy", "shitty", "👎", "hoo-YO-vih", "vulgar"]], "Ą": [["mądrala", "smart aleck", "🤓", "mon-DRA-la", "slang"], ["trąba", "klutz, oaf (lit. trumpet)", "🎺", "TROM-ba", "rude"], ["bąk", "a fart (lit. bumblebee)", "💨", "bonk", "rude"]], "Ę": [["kurczę", "shoot, darn", "😬", "KOOR-cheh", "slang"], ["gęba", "gob, mug", "👄", "GEM-ba", "rude"], ["tępak", "dimwit", "🥴", "TEM-pak", "rude"], ["męt", "lowlife, scum", "🦠", "ment", "rude"]], "Ś": [["ślamazara", "slowpoke", "🐢", "shla-ma-ZA-ra", "slang"]], "Ć": [["szponcić", "to pull stunts, mess around, flirt; youth word of 2025", "😼", "SHPON-cheech", "slang"], ["olać", "to blow off, ignore", "🙅", "O-lach", "slang"], ["kląć", "to swear, curse", "🗯️", "klonch", "slang"], ["chlać", "to booze, guzzle", "🍻", "hlach", "rude"], ["rzygać", "to puke", "🤮", "ZHI-gach", "rude"], ["ćpun", "junkie", "💉", "chpoon", "rude"], ["srać", "to shit", "💩", "srach", "vulgar"], ["jebać", "to fuck; jebać to = fuck it", "🤬", "YE-bach", "vulgar"]], "Ń": [["gamoń", "oaf, klutz", "🫠", "GA-moñ", "rude"], ["dureń", "fool", "🤡", "DOO-reñ", "rude"], ["drań", "bastard, scoundrel", "😈", "drañ", "rude"], ["nicpoń", "good-for-nothing", "🦥", "NEETS-poñ", "rude"]], "Ź": [["luźno", "chill, relaxed", "😌", "LOOZH-no", "slang"]], "DZ": [["nędza", "pathetic, rubbish (lit. misery)", "📉", "NEN-dza", "slang"], ["jędza", "hag, shrew", "🧙‍♀️", "YEN-dza", "rude"]], "DŹ": [["dziwak", "weirdo, oddball", "🤨", "JEE-vak", "slang"], ["dziura", "a dump of a place (lit. hole)", "🕳️", "JOO-ra", "slang"], ["bredzić", "to talk rubbish", "🗯️", "BRE-jeech", "rude"]], "DŻ": [["krindż", "cringe", "😬", "kreenj", "slang"], ["dżizas", "jeez!", "😱", "JEE-zas", "slang"]]};
-START.rude = RUDE.START; STAGES.forEach(s => s.rude = RUDE[s.l] || []);
-const LOVE = {"START": [["kotek", "kitten, a pet name like honey", "🐱", "KO-tek", "sweet"], ["laska", "hot girl, chick (lit. cane)", "💃", "LAS-ka", "flirty"], ["amant", "lover-boy, heartthrob", "🕺", "A-mant", "flirty"], ["seks", "sex", "🔥", "seks", "spicy"]], "G": [["nago", "naked", "🫣", "NA-go", "spicy"]], "I": [["blisko", "close, near", "🫂", "BLEES-ko", "sweet"]], "U": [], "R": [["para", "couple", "👫", "PA-ra", "sweet"], ["partner", "partner", "🤝", "PART-ner", "sweet"], ["flirt", "flirting", "😉", "fleert", "flirty"], ["romans", "romance, affair", "🌹", "RO-mans", "flirty"]], "Y": [["dotyk", "touch", "🤲", "DO-tik", "sweet"], ["napalony", "horny", "🥵", "na-pa-LO-nih", "spicy"], ["bzykanko", "a shag, a bit of nookie", "🐝", "bzi-KAN-ko", "spicy"]], "W": [["walentynki", "Valentine's Day", "💘", "va-len-TIN-kee", "sweet"], ["zabawa", "fun, play", "🎉", "za-BA-va", "flirty"], ["seksowny", "sexy", "😍", "sek-SOV-nih", "flirty"], ["prezerwatywa", "condom", "🛡️", "pre-zer-va-TI-va", "spicy"], ["wibrator", "vibrator", "📳", "vee-BRA-tor", "spicy"], ["wagina", "vagina", "🌷", "va-GEE-na", "spicy"]], "J": [["raj", "paradise", "🏝️", "rai", "sweet"], ["fantazja", "fantasy", "💭", "fan-TAZ-ya", "flirty"], ["majtki", "panties, undies", "🩲", "MAIT-kee", "flirty"], ["jurny", "randy, virile", "🐂", "YOOR-nih", "spicy"]], "C": [["cnota", "virtue, virginity", "😇", "TSNO-ta", "flirty"], ["pozycja", "position", "🔀", "po-ZITS-ya", "spicy"], ["macanko", "a grope, a feel", "🖐️", "ma-TSAN-ko", "spicy"], ["erekcja", "erection", "📈", "e-REK-tsya", "spicy"]], "H": [["hormony", "hormones", "🧪", "hor-MO-nih", "flirty"]], "Ł": [["miła", "nice, dear (to a woman)", "🥰", "MEE-wa", "sweet"], ["ładna", "pretty", "🌸", "WAD-na", "sweet"], ["całus", "a kiss", "😘", "TSA-woos", "sweet"], ["pocałunek", "a kiss (the proper word)", "💋", "po-tsa-WOO-nek", "sweet"], ["mała", "babe (lit. little one)", "💁‍♀️", "MA-wa", "flirty"], ["łaskotki", "tickles", "🪶", "was-KOT-kee", "flirty"], ["zmysłowy", "sensual", "🕯️", "zmi-SWO-vih", "flirty"], ["tyłek", "butt, bum", "🍑", "TI-wek", "flirty"], ["goły", "naked, bare", "🫣", "GO-wih", "spicy"]], "Ó": [["mój", "my, mine", "💞", "mooy", "sweet"], ["królowa", "queen", "👑", "kroo-LO-va", "sweet"], ["królewna", "princess", "👸", "kroo-LEV-na", "sweet"]], "Ż": [["bliżej", "closer", "🧲", "BLEE-zhey", "flirty"], ["duży", "big", "📏", "DOO-zhih", "flirty"], ["żar", "heat, passion", "🔥", "zhar", "spicy"], ["żigolak", "gigolo", "🕴️", "zhee-GO-lak", "spicy"]], "RZ": [["burzliwy", "stormy (as in a stormy romance)", "🌩️", "boozh-LEE-vih", "flirty"]], "SZ": [["myszka", "little mouse, a pet name", "🐭", "MISH-ka", "sweet"], ["ptaszek", "birdie, a pet name; also slang for willy", "🐦", "PTA-shek", "sweet"], ["szept", "whisper", "🤫", "shept", "flirty"], ["szyja", "neck", "🦢", "SHI-ya", "flirty"], ["szminka", "lipstick", "💄", "SHMEEN-ka", "flirty"], ["szampan", "champagne", "🍾", "SHAM-pan", "flirty"], ["szalony", "crazy, wild", "🤪", "sha-LO-nih", "flirty"]], "CZ": [["słoneczko", "sunshine, a pet name", "🌞", "swo-NECH-ko", "sweet"], ["czuły", "tender, affectionate", "🤗", "CHOO-wih", "sweet"], ["narzeczona", "fiancée", "💍", "na-zhe-CHO-na", "sweet"], ["uroczy", "charming", "✨", "oo-RO-chih", "flirty"], ["oczko", "a wink", "😉", "OCH-ko", "flirty"], ["czekam", "I'm waiting", "⏳", "CHE-kam", "flirty"], ["łyżeczka", "spooning (lit. teaspoon)", "🥄", "wi-ZHECH-ka", "spicy"], ["dupeczka", "babe, hottie (crude)", "🍑", "doo-PECH-ka", "spicy"]], "CH": [["kocham", "I love", "❤️", "KO-ham", "sweet"], ["kochany", "beloved, dear", "🥰", "ko-HA-nih", "sweet"], ["zakochany", "in love", "😍", "za-ko-HA-nih", "sweet"], ["chłopak", "boyfriend, boy", "👦", "HWO-pak", "sweet"], ["kochanek", "lover", "💃", "ko-HA-nek", "flirty"], ["ochota", "being in the mood, desire", "😏", "o-HO-ta", "flirty"], ["łechtaczka", "clitoris", "🌷", "weh-TACH-ka", "spicy"]], "Ą": [["pączuszek", "little doughnut, a pet name", "🍩", "pon-CHOO-shek", "sweet"], ["gorąco", "hot (as in I feel hot)", "🥵", "go-RON-tso", "flirty"], ["trójkąt", "threesome (lit. triangle)", "🔺", "TROOY-kont", "spicy"]], "Ę": [["całuję", "kisses (lit. I kiss)", "😘", "tsa-WOO-yeh", "sweet"], ["tęsknota", "longing, missing someone", "🥺", "ten-SKNO-ta", "sweet"], ["męski", "manly", "🧔", "MEN-skee", "flirty"], ["ponętna", "alluring (of a woman)", "💃", "po-NENT-na", "flirty"], ["chcę", "I want", "🫦", "htseh", "flirty"], ["pragnę", "I desire, I crave", "🔥", "PRAG-neh", "spicy"], ["chętna", "willing, up for it (of a woman)", "😏", "HENT-na", "spicy"]], "Ś": [["jesteś", "you are", "🫵", "YES-tesh", "sweet"], ["śliczna", "lovely, gorgeous", "🌺", "SHLEECH-na", "sweet"], ["sprośny", "dirty, naughty (of talk or jokes)", "🙊", "SPROSH-nih", "spicy"]], "Ć": [["kocham cię", "I love you (ci is read like ć)", "❤️", "KO-ham cheh", "sweet"], ["kochać", "to love", "💗", "KO-hach", "sweet"], ["całować", "to kiss", "💋", "tsa-WO-vach", "sweet"], ["tulić", "to cuddle", "🤗", "TOO-leech", "sweet"], ["czułość", "tenderness", "🫶", "CHOO-woshch", "sweet"], ["flirtować", "to flirt", "😉", "fleer-TO-vach", "flirty"], ["podrywać", "to chat up, hit on", "😏", "pod-RI-vach", "flirty"], ["dotykać", "to touch", "🤲", "do-TI-kach", "flirty"], ["lizać", "to lick", "👅", "LEE-zach", "spicy"], ["bzykać", "to shag (playful)", "🐝", "BZI-kach", "spicy"], ["ruchać", "to fuck (vulgar)", "🤬", "ROO-hach", "spicy"]], "Ń": [["kochanie", "darling, honey (ni is read like ń)", "💕", "ko-HA-ñe", "sweet"], ["pończochy", "stockings", "🧦", "poñ-CHO-hih", "flirty"]], "Ź": [["buzi", "a kiss (zi is read like ź)", "😚", "BOO-zhee", "sweet"], ["buziak", "a kiss, a peck (zi is read like ź)", "😘", "BOO-zhak", "sweet"]], "DZ": [["nadzy", "naked (said of two or more people)", "🫣", "NA-dzih", "spicy"], ["żądza", "lust", "😈", "ZHON-dza", "spicy"]], "DŹ": [["dziewczyna", "girlfriend, girl", "👧", "jev-CHI-na", "sweet"], ["słodziak", "sweetie, cutie", "🍬", "SWO-jak", "sweet"], ["dziubek", "pouty lips; also a pet name", "😗", "JOO-bek", "sweet"], ["dziki", "wild", "🐆", "JEE-kee", "flirty"], ["uwodzić", "to seduce", "🕶️", "oo-VO-jeech", "spicy"]], "DŻ": [["dżentelmen", "gentleman", "🎩", "jen-TEL-men", "sweet"], ["dżaga", "babe, chick", "💃", "JA-ga", "flirty"]]};
-START.love = LOVE.START; STAGES.forEach(s => s.love = LOVE[s.l] || []);
+const EXTRA = [{"id": "talita", "label": "Talita slang", "sources": [{"id": "talita", "title": "Talita slang", "tag": "talita", "by": "", "text": "", "words": []}]}, {"id": "songs", "label": "Songs", "sources": [{"id": "sto-lat", "title": "Sto lat", "tag": "Sto lat", "by": "traditional birthday song", "text": "Sto lat, sto lat, niech żyje, żyje nam.", "words": [["sto", "a hundred", "💯", "sto"], ["lat", "years (of age)", "🎂", "lat"], ["żyje", "lives, is alive", "🌱", "ZHI-ye"], ["nam", "for us, to us", "🫶", "nam"]]}, {"id": "kotek", "title": "Wlazł kotek na płotek", "tag": "Wlazł kotek", "by": "folk song, 19th century", "text": "Wlazł kotek na płotek i mruga, ładna to piosenka, niedługa.", "words": [["kotek", "kitten", "🐱", "KO-tek"], ["płotek", "little fence", "🚧", "PWO-tek"], ["mruga", "blinks, winks", "😉", "MROO-ga"], ["ładna", "pretty", "🌸", "WAD-na"], ["piosenka", "song", "🎵", "pyo-SEN-ka"], ["niedługa", "not long", "📏", "nye-DWOO-ga"]]}, {"id": "mazurek", "title": "Mazurek Dąbrowskiego", "tag": "Mazurek", "by": "Józef Wybicki, 1797, the national anthem", "text": "Jeszcze Polska nie zginęła, kiedy my żyjemy. […] Marsz, marsz, Dąbrowski, z ziemi włoskiej do Polski.", "words": [["Polska", "Poland", "🇵🇱", "POL-ska"], ["jeszcze", "still, yet", "⏳", "YESH-che"], ["żyjemy", "we live, we are alive", "🌿", "zhi-YE-mih"], ["marsz", "march", "🥁", "marsh"], ["ziemia", "land, earth", "🌍", "ZHE-mya"], ["szabla", "sabre", "⚔️", "SHAB-la"]]}, {"id": "dzieweczka", "title": "Szła dzieweczka do laseczka", "tag": "Szła dzieweczka", "by": "Silesian folk song, 19th century", "text": "Szła dzieweczka do laseczka, do zielonego.", "words": [["szła", "she walked", "🚶‍♀️", "shwa"], ["dzieweczka", "girl, lass", "👧", "je-VECH-ka"], ["las", "forest", "🌲", "las"], ["zielony", "green", "🟢", "zhe-LO-nih"], ["myśliwy", "hunter", "🏹", "mish-LEE-vih"]]}]}, {"id": "poems", "label": "Poetry", "sources": [{"id": "pan-tadeusz", "title": "Pan Tadeusz (opening)", "tag": "Pan Tadeusz", "by": "Adam Mickiewicz, 1834", "text": "Litwo! Ojczyzno moja! ty jesteś jak zdrowie; ile cię trzeba cenić, ten tylko się dowie, kto cię stracił.", "words": [["ojczyzna", "homeland", "🏡", "oy-CHIZ-na"], ["zdrowie", "health", "💪", "ZDRO-vye"], ["cenić", "to value", "💎", "TSE-neech"], ["Litwa", "Lithuania", "🗺️", "LEET-va"], ["tęsknię", "I miss, I long for", "🥺", "TENSK-nye"]]}, {"id": "na-zdrowie", "title": "Na zdrowie", "tag": "Na zdrowie", "by": "Jan Kochanowski, 1584", "text": "Szlachetne zdrowie, nikt się nie dowie, jako smakujesz, aż się zepsujesz.", "words": [["szlachetne", "noble", "👑", "shla-HET-ne"], ["nikt", "nobody", "🚫", "neekt"], ["smakujesz", "you taste", "👅", "sma-KOO-yesh"]]}, {"id": "na-lipe", "title": "Na lipę", "tag": "Na lipę", "by": "Jan Kochanowski, 1584", "text": "Gościu, siądź pod mym liściem, a odpoczni sobie!", "words": [["gość", "guest", "🚪", "goshch"], ["odpocznij", "have a rest", "😌", "od-POCH-neey"], ["cień", "shade, shadow", "⛱️", "chyen"], ["przyrzekam", "I promise", "🤞", "pshi-ZHE-kam"]]}, {"id": "niepewnosc", "title": "Niepewność", "tag": "Niepewność", "by": "Adam Mickiewicz, 1826", "text": "Czy to jest przyjaźń? czy to jest kochanie?", "words": [["przyjaźń", "friendship", "🤝", "PSHI-yazhñ"], ["kochanie", "love, being in love", "💕", "ko-HA-ñe"], ["widzę", "I see", "👀", "VEE-dzeh"], ["płaczę", "I cry", "😢", "PWA-cheh"], ["wzdycham", "I sigh", "😮‍💨", "VZDI-ham"]]}]}];
 /*END*/
 
 const $ = id => document.getElementById(id);
 const KEY = "polish-letters-step";
 let step = 0;               // 0 = starting set, n = STAGES[n-1]
 let mode = "learn";
-const rudeOn = true, loveOn = true; // everyday, slang, swearing and couples words are shown together
+// optional categories (Talita slang, songs, poetry); their words are slotted into the letter step where every letter is known
+let catOn = {}, srcOff = {};
+try { catOn = JSON.parse(localStorage.getItem("polish-letters-cats") || "{}") || {}; srcOff = JSON.parse(localStorage.getItem("polish-letters-srcoff") || "{}") || {}; } catch (e) {}
+const ORDER = START.letters.map(l => [l.toLowerCase(), 0]).concat(STAGES.map((s, i) => [s.l.toLowerCase(), i + 1]));
+const DIGRAPHS = ORDER.filter(o => o[0].length > 1).sort((a, b) => b[0].length - a[0].length);
+function stageOf(word) {
+  let w = word.toLowerCase().replace(/dzi/g, "dź"), max = 0;
+  for (const [d, i] of DIGRAPHS) if (w.includes(d)) { max = Math.max(max, i); w = w.split(d).join(" "); }
+  for (const ch of w) { const o = ORDER.find(x => x[0] === ch); if (o) max = Math.max(max, o[1]); }
+  return max;
+}
+EXTRA.forEach(c => c.sources.forEach(s => s.words.forEach(w => { w[4] = s.tag; w.stage = stageOf(w[0]); })));
+function extraFor(idx) {
+  let out = [];
+  EXTRA.forEach(c => { if (catOn[c.id]) c.sources.forEach(s => { if (!srcOff[s.id]) out = out.concat(s.words.filter(w => w.stage === idx)); }); });
+  return out;
+}
+const extraKey = () => EXTRA.map(c => catOn[c.id] ? c.sources.map(s => srcOff[s.id] ? 0 : 1).join("") : "-").join("|");
+START.idx = 0; STAGES.forEach((s, i) => s.idx = i + 1);
+function renderSources() {
+  const tg = $("cat-toggles"); tg.innerHTML = "";
+  EXTRA.forEach(c => {
+    const lab = document.createElement("label"); lab.className = "switch"; lab.htmlFor = "cat-" + c.id;
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.id = "cat-" + c.id; cb.checked = !!catOn[c.id];
+    cb.addEventListener("change", () => { catOn[c.id] = cb.checked; saveCats(); render(); });
+    lab.appendChild(cb); lab.appendChild(document.createTextNode(" " + c.label)); tg.appendChild(lab);
+  });
+  const rows = $("src-rows"); rows.innerHTML = ""; let texts = "", any = false;
+  EXTRA.forEach(c => {
+    if (!catOn[c.id]) return; any = true;
+    const row = document.createElement("div"); row.className = "srcrow";
+    const b = document.createElement("b"); b.textContent = c.label; row.appendChild(b);
+    if (!c.sources.some(s => s.words.length)) { const n = document.createElement("span"); n.className = "hint"; n.style.margin = "0"; n.textContent = "No words here yet."; row.appendChild(n); }
+    else if (c.sources.length > 1) c.sources.forEach(s => {
+      const chip = document.createElement("button"); chip.className = "seg-chip"; chip.textContent = s.title;
+      chip.setAttribute("aria-pressed", !srcOff[s.id]);
+      chip.addEventListener("click", () => { srcOff[s.id] = !srcOff[s.id]; saveCats(); render(); });
+      row.appendChild(chip);
+    });
+    rows.appendChild(row);
+    c.sources.forEach(s => { if (s.text && !srcOff[s.id]) texts += "<dt>" + esc(s.title) + " <span>" + esc(s.by) + '</span></dt><dd lang="pl">' + esc(s.text) + "</dd>"; });
+  });
+  $("sources").style.display = any ? "flex" : "none";
+  $("texts").style.display = texts ? "" : "none";
+  $("texts-list").innerHTML = texts;
+}
+function saveCats() { try { localStorage.setItem("polish-letters-cats", JSON.stringify(catOn)); localStorage.setItem("polish-letters-srcoff", JSON.stringify(srcOff)); } catch (e) {} }
 try { const s = parseInt(localStorage.getItem(KEY), 10); if (s >= 0 && s <= STAGES.length) step = s; } catch (e) {}
 
 /* --- speech --- */
@@ -278,7 +380,7 @@ function highlight(word, st) {
   return esc(word).replace(re, m => "<mark>" + m + "</mark>");
 }
 function wordsUpTo(n) {
-  const ws = s => s.words.concat(rudeOn ? s.rude : [], loveOn ? s.love : []);
+  const ws = s => s.words.concat(extraFor(s.idx));
   let all = ws(START).map(w => ({w, st: null}));
   for (let i = 0; i < n; i++) all = all.concat(ws(STAGES[i]).map(w => ({w, st: STAGES[i]})));
   return all;
@@ -316,7 +418,7 @@ function renderLearn() {
   $("next").disabled = step === STAGES.length;
   $("next").textContent = step === STAGES.length ? "Alphabet complete" : "Next letter →";
   const list = st ? st.words : START.words;
-  fill($("words"), list.concat(st ? st.rude : START.rude, st ? st.love : START.love), st);
+  fill($("words"), list.concat(extraFor(step)), st);
 }
 function fill(box, list, st) {
   box.innerHTML = "";
@@ -325,7 +427,7 @@ function fill(box, list, st) {
     b.className = "card";
     b.setAttribute("aria-label", w[0] + ", " + w[1] + ". Play audio");
     b.innerHTML = '<span class="pic" aria-hidden="true">' + w[2] + '</span><span class="pl" lang="pl">' + highlight(w[0], st) +
-      '</span><span class="say">' + esc(w[3]) + '</span><span class="en">' + esc(w[1]) + (w[4] ? ' <span class="tag ' + w[4] + '">' + w[4] + "</span>" : "") + "</span>";
+      '</span><span class="say">' + esc(w[3]) + '</span><span class="en">' + esc(w[1]) + (w[4] ? ' <span class="tag">' + esc(w[4]) + "</span>" : "") + "</span>";
     b.addEventListener("click", () => speak(w[0]));
     box.appendChild(b);
   });
@@ -362,7 +464,7 @@ function renderScores() {
 function newQuestion() {
   const pool = wordsUpTo(scope === "all" ? STAGES.length : step);
   // deal every word once, in random order, before any word comes back
-  const key = scope + ":" + (scope === "all" ? "" : step);
+  const key = scope + ":" + (scope === "all" ? "" : step) + ":" + extraKey();
   if (key !== deckKey || !deck.length) {
     deckKey = key; deck = pool.slice(); deckSize = deck.length;
     for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
@@ -402,14 +504,6 @@ function newQuestion() {
 }
 $("q-hear").addEventListener("click", () => q && speak(q.w[0]));
 $("q-next").addEventListener("click", newQuestion);
-function setScope(s) {
-  scope = s;
-  $("scope-all").setAttribute("aria-pressed", s === "all");
-  $("scope-step").setAttribute("aria-pressed", s === "step");
-  newQuestion();
-}
-$("scope-all").addEventListener("click", () => setScope("all"));
-$("scope-step").addEventListener("click", () => setScope("step"));
 renderScores();
 
 /* --- navigation --- */
@@ -426,11 +520,15 @@ function setMode(m) {
   $("practice").style.display = m === "practice" ? "flex" : "none";
   if (m === "practice") newQuestion();
 }
+$("show-scores").addEventListener("click", () => {
+  setMode("practice");
+  try { $("scores-panel").scrollIntoView({block: "center"}); } catch (e) {}
+});
 $("tab-learn").addEventListener("click", () => setMode("learn"));
 $("tab-practice").addEventListener("click", () => setMode("practice"));
 function render() {
-  renderRail(); renderLearn();
-  if (mode === "practice") newQuestion();
+  renderSources(); renderRail(); renderLearn();
+  if (mode === "practice" && deckKey !== "all::" + extraKey()) newQuestion();
 }
 render();
 </script>
